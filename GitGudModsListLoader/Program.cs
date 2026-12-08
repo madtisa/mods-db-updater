@@ -63,24 +63,25 @@ builder.Services
         options.RequestPathParameterRedactionMode = HttpRouteParameterRedactionMode.None;
     });
 
-builder.Services.AddHttpClient("GitLab", (provider, client) =>
-{
-    var options = provider
-        .GetRequiredService<IOptions<GitLabOptions>>()
-        .Value;
+builder.Services
+    .AddHttpClient("GitLab", (provider, client) =>
+    {
+        var options = provider
+            .GetRequiredService<IOptions<GitLabOptions>>()
+            .Value;
 
-    client.Timeout = options.Timeout;
-})
-.AddExtendedHttpClientLogging(options =>
-{
-    options.LogBody = true;
-    options.BodySizeLimit = 4096;
+        client.Timeout = options.Timeout;
+    })
+    .AddExtendedHttpClientLogging(options =>
+    {
+        options.LogBody = true;
+        options.BodySizeLimit = 4096;
 
-    options.RequestBodyContentTypes.Add("application/json");
-    options.ResponseBodyContentTypes.Add("application/json");
+        options.RequestBodyContentTypes.Add("application/json");
+        options.ResponseBodyContentTypes.Add("application/json");
 
-    options.RequestPathParameterRedactionMode = HttpRouteParameterRedactionMode.None;
-});
+        options.RequestPathParameterRedactionMode = HttpRouteParameterRedactionMode.None;
+    });
 
 builder.Services
     .AddOptions<GitLabOptions>()
