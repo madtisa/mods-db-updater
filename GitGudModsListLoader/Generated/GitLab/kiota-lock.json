@@ -1,5 +1,5 @@
 {
-  "descriptionHash": "7088F678CF38EC342E687678DC015203DB1C0326081A983E35856A8460015FA2DE45ED20276F33381CE1AF7D76AF006B7FC912D0C6ED41AD96F0A870F38C7BFF",
+  "descriptionHash": "58D8DF3F21A4519AECC0DEDB67FD3601B5CC29F6112339C68ACB08BB3898D07E949D0C699E280928782DD929DDEE48F51D4D1742C46A87DCB2D04DD5C8505C28",
   "descriptionLocation": "../../scripts/gitlab_openapi_v3.yaml",
   "lockFileVersion": "1.0.0",
   "kiotaVersion": "1.39.0",
@@ -29,8 +29,12 @@
     "multipart/form-data;q=0.1"
   ],
   "includePatterns": [
-    "/api/v4/projects/**",
-    "/api/v4/user"
+    "/api/v4/user",
+    "/api/v4/projects/{id}",
+    "/api/v4/projects/{id}/releases",
+    "/api/v4/projects/{id}/repository/files/{file_path}/raw",
+    "/api/v4/projects/{id}/repository/tags",
+    "/api/v4/projects/{id}/repository/archive"
   ],
   "excludePatterns": [],
   "disabledValidationRules": [],

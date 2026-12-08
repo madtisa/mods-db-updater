@@ -39,4 +39,8 @@
     <PackageReference Include="YamlDotNet" Version="18.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Generated\GitLab\" />
+  </ItemGroup>
+
 </Project>
