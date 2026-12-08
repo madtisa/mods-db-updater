@@ -8,3 +8,35 @@ services:
     volumes:
       - ${APPDATA}/Microsoft/UserSecrets:/home/app/.microsoft/usersecrets:ro
       - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
+    depends_on:
+      db-restore:
+        condition: service_completed_successfully
+        required: false
+
+  db-restore:
+    image: postgres:18-alpine
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - ./mods_db_backup.dump:/backup/backup.dump:ro
+
+    entrypoint: 
+      - "pg_restore"
+    command:
+      - "-h"
+      - "database"
+      - "-U"
+      - "postgres"
+      - "-d"
+      - "mods_db"
+      - "--clean"
+      - "--if-exists"
+      - "--no-owner"
+      - "--no-acl"
+      - "/backup/backup.dump"

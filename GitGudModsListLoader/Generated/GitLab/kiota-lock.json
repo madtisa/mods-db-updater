@@ -1,0 +1,38 @@
+{
+  "descriptionHash": "7088F678CF38EC342E687678DC015203DB1C0326081A983E35856A8460015FA2DE45ED20276F33381CE1AF7D76AF006B7FC912D0C6ED41AD96F0A870F38C7BFF",
+  "descriptionLocation": "../../scripts/gitlab_openapi_v3.yaml",
+  "lockFileVersion": "1.0.0",
+  "kiotaVersion": "1.39.0",
+  "clientClassName": "GitLabClient",
+  "typeAccessModifier": "Public",
+  "clientNamespaceName": "GitGudModsListLoader.GitLab",
+  "language": "CSharp",
+  "usesBackingStore": false,
+  "excludeBackwardCompatible": false,
+  "includeAdditionalData": true,
+  "disableSSLValidation": false,
+  "serializers": [
+    "Microsoft.Kiota.Serialization.Json.JsonSerializationWriterFactory",
+    "Microsoft.Kiota.Serialization.Text.TextSerializationWriterFactory",
+    "Microsoft.Kiota.Serialization.Form.FormSerializationWriterFactory",
+    "Microsoft.Kiota.Serialization.Multipart.MultipartSerializationWriterFactory"
+  ],
+  "deserializers": [
+    "Microsoft.Kiota.Serialization.Json.JsonParseNodeFactory",
+    "Microsoft.Kiota.Serialization.Text.TextParseNodeFactory",
+    "Microsoft.Kiota.Serialization.Form.FormParseNodeFactory"
+  ],
+  "structuredMimeTypes": [
+    "application/json",
+    "text/plain;q=0.9",
+    "application/x-www-form-urlencoded;q=0.2",
+    "multipart/form-data;q=0.1"
+  ],
+  "includePatterns": [
+    "/api/v4/projects/**",
+    "/api/v4/user"
+  ],
+  "excludePatterns": [],
+  "disabledValidationRules": [],
+  "allowedExternalOrigins": []
+}

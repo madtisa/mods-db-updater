@@ -1,6 +1,5 @@
 ﻿using GitGudModsListLoader.Models;
 using GitGudModsListLoader.Services.VersionResolver;
-using NGitLab.Models;
 using YamlDotNet.RepresentationModel;
 
 namespace GitGudModsListLoader.Services;
@@ -22,7 +21,7 @@ public class GitGudModsScrubber(IModsListClient client, IVersionResolverReposito
     public async Task<ModDetailsDto> ScrubModDataAsync(ScrubModRequest info, CancellationToken token)
     {
         var workflowTitlesTask = GetWorkflowTitlesAsync(info.ProjectId, token);
-        Project projectDetails = await client.GetProjectInfoAsync(info.ProjectId, token);
+        ModProject projectDetails = await client.GetProjectInfoAsync(info.ProjectId, token);
 
         var metadata = await client.GetModMetadataAsync(info.ProjectId, info.MetadataPath, token);
         var generalSection = metadata["General"]
@@ -73,7 +72,7 @@ public class GitGudModsScrubber(IModsListClient client, IVersionResolverReposito
         generalSection.Remove("author", out var author);
 
         generalSection.Remove("url", out var url);
-        url ??= projectDetails.WebUrl;
+        url ??= projectDetails.WebUrl ?? string.Empty;
 
         var versionResolver = versionResolverRepository.Get(packageType);
         var versions = await versionResolver
@@ -96,7 +95,7 @@ public class GitGudModsScrubber(IModsListClient client, IVersionResolverReposito
             versions);
     }
 
-    private async Task<WorkflowTitles> GetWorkflowTitlesAsync(ProjectId projectId, CancellationToken token)
+    private async Task<WorkflowTitles> GetWorkflowTitlesAsync(long projectId, CancellationToken token)
     {
         YamlStream? workflow = await client.GetYamlAsync(projectId, ".gitlab-ci.yml", cancellationToken: token);
         if (workflow is null || workflow.Documents.Count <= 0)

@@ -505,3 +505,4 @@ FodyWeavers.xsd
 
 # End of https://www.toptal.com/developers/gitignore/api/visualstudio,visualstudiocode,webstorm+all
 .env
+/mods_db_backup.dump

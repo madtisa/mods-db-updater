@@ -1,23 +1,21 @@
-﻿using NGitLab.Models;
-
-namespace GitGudModsListLoader.Services.VersionResolver;
+﻿namespace GitGudModsListLoader.Services.VersionResolver;
 
 public class ModPackageVersionResolver(IModsListClient client) : IVersionResolver
 {
     public string PackageType => "mod-package";
 
-    public IAsyncEnumerable<ModVersionDto> ResolveAsync(ProjectId projectId)
+    public IAsyncEnumerable<ModVersionDto> ResolveAsync(long projectId)
     {
         return client.GetProjectReleasesAsync(projectId)
+            .Where(release => release.Date.HasValue && release.Id != null)
             .Select(release =>
-                new ModVersionDto(
-                    release.TagName,
-                    release.Commit.CommittedDate,
-                    [.. release.Assets.Links
-                        // TODO: Add status of version ("invalid" when unable to parse)
-                        .Where(link =>
-                            link.LinkType == ReleaseLinkType.Package
-                            && !string.IsNullOrEmpty(link.DirectAssetUrl))
-                        .Select(link => link.DirectAssetUrl)]));
+            {
+                var links = release.Links
+                    .Where(link => "package".Equals(link.LinkType, StringComparison.Ordinal) && !string.IsNullOrEmpty(link.DirectAssetUrl))
+                    .Select(link => link.DirectAssetUrl!)
+                    .ToArray();
+
+                return new ModVersionDto(release.TagName!, release.Date!.Value, links);
+            });
     }
 }

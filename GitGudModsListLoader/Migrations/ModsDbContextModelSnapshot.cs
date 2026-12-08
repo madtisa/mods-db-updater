@@ -420,7 +420,8 @@ namespace GitGudModsListLoader.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Author")
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<Dictionary<string, string>>("Metadata")
                         .IsRequired()
@@ -428,7 +429,8 @@ namespace GitGudModsListLoader.Migrations
 
                     b.Property<string>("MetadataPath")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
 
                     b.Property<string>("PackageType")
                         .IsRequired()
@@ -483,7 +485,8 @@ namespace GitGudModsListLoader.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
 
@@ -530,7 +533,8 @@ namespace GitGudModsListLoader.Migrations
 
                     b.Property<string>("Version")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
 
@@ -548,8 +552,8 @@ namespace GitGudModsListLoader.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ExternalId")
-                        .HasColumnType("integer");
+                    b.Property<long>("ExternalId")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("Role")
                         .HasColumnType("integer");
@@ -565,7 +569,7 @@ namespace GitGudModsListLoader.Migrations
                         new
                         {
                             Id = -1,
-                            ExternalId = 36695,
+                            ExternalId = 36695L,
                             Role = 128
                         });
                 });

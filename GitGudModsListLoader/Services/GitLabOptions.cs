@@ -16,8 +16,5 @@ public class GitLabOptions
     [Required]
     public required ModsListOptions ModsList { get; init; }
 
-    [Required]
-    public required string ApiToken { get; init; }
-
     public required string Audience { get; init; }
 }
