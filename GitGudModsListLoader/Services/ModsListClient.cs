@@ -1,20 +1,32 @@
-﻿using Microsoft.Extensions.Options;
-using NGitLab;
-using NGitLab.Models;
+﻿using GitGudModsListLoader.GitLab;
+using GitGudModsListLoader.Models;
 using SharpConfig;
+using System.Runtime.CompilerServices;
 using YamlDotNet.RepresentationModel;
 
 namespace GitGudModsListLoader.Services;
 
 public partial class ModsListClient(
-    IOptions<GitLabOptions> options,
     ILogger<ModsListClient> logger,
-    IGitLabClient client) : IModsListClient
+    GitLabClient client) : IModsListClient
 {
-    public Task<Project> GetProjectInfoAsync(ProjectId projectId, CancellationToken cancellationToken) =>
-        client.Projects.GetAsync(projectId, new(), cancellationToken);
+    public async Task<ModProject> GetProjectInfoAsync(long projectId, CancellationToken cancellationToken)
+    {
+        var projectDetails = await client.Api.V4
+            .Projects[projectId.ToString()]
+            .GetAsync(cancellationToken: cancellationToken)
+            ?? throw new ArgumentException($"Project {projectId} not found");
 
-    public async Task<Dictionary<string, Dictionary<string, string>>> GetModMetadataAsync(ProjectId projectId, string path, CancellationToken cancellationToken)
+        return new () {
+            WebUrl = projectDetails.WebUrl ?? string.Empty,
+            AvatarUrl = projectDetails.AvatarUrl,
+            StarCount = projectDetails.StarCount ?? 0,
+            ReadmeUrl = projectDetails.ReadmeUrl,
+            Owner = projectDetails.Owner?.Name,
+        };
+    }
+
+    public async Task<Dictionary<string, Dictionary<string, string>>> GetModMetadataAsync(long projectId, string path, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -26,12 +38,21 @@ public partial class ModsListClient(
             path = path[1..];
         }
 
-        var metadataFile = await client.GetRepository(projectId)
-            .Files.GetAsync(path, "HEAD", cancellationToken);
+        using var metadataFileStream = await client.Api.V4
+            .Projects[projectId.ToString()]
+            .Repository
+            .Files[path]
+            .Raw
+            .GetAsync(config =>
+            {
+                config.QueryParameters.Ref = "HEAD";
+                config.QueryParameters.Lfs = true;
+            }, cancellationToken)
+            ?? throw new InvalidOperationException("Metadata file not found");
 
         LogMetadataDownloaded(logger, path, projectId);
 
-        Configuration? metadata = Configuration.LoadFromString(metadataFile.DecodedContent);
+        Configuration? metadata = Configuration.LoadFromStream(metadataFileStream);
 
         return metadata.ToDictionary(
             section => section.Name,
@@ -40,44 +61,106 @@ public partial class ModsListClient(
                 keyData => keyData.RawValue));
     }
 
-    public IAsyncEnumerable<ReleaseInfo> GetProjectReleasesAsync(ProjectId projectId) =>
-        client.GetReleases(projectId).GetAsync(new());
+    public async IAsyncEnumerable<ModRelease> GetProjectReleasesAsync(long projectId, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        const int pageSize = 100;
 
-    public IAsyncEnumerable<Tag> GetProjectTagsAsync(ProjectId projectId) =>
-        client.GetRepository(projectId).Tags.GetAsync(new());
+        for (var page = 1; ; page++)
+        {
+            var releases = await client.Api.V4
+                .Projects[projectId.ToString()]
+                .Releases
+                .GetAsync(config =>
+                {
+                    config.QueryParameters.Page = page;
+                    config.QueryParameters.PerPage = pageSize;
+                }, cancellationToken);
 
-    public Uri GetCommitArchiveUrl(ProjectId projectId, Sha1 commit) =>
-        new(new Uri(options.Value.Host), $"api/v4/projects/{projectId}/repository/archive.zip?sha={commit}");
+            if (releases is null || releases.Count == 0)
+                yield break;
+
+            foreach (var release in releases)
+            {
+                yield return new(
+                    release.Commit?.Id,
+                    release.Commit?.CommittedDate?.UtcDateTime,
+                    release.TagName,
+                    release.Assets?.Links?
+                        .Select(link => new ModReleaseLink(link.LinkType, link.DirectAssetUrl))
+                        .ToList()
+                        ?? []
+                );
+            }
+
+            if (releases.Count < pageSize)
+                yield break;
+        }
+    }
+
+    public async IAsyncEnumerable<ModTag> GetProjectTagsAsync(long projectId, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        const int pageSize = 100;
+
+        for (var page = 1; ; page++)
+        {
+            var tags = await client.Api.V4
+                .Projects[projectId.ToString()]
+                .Repository
+                .Tags
+                .GetAsync(config =>
+                {
+                    config.QueryParameters.Page = page;
+                    config.QueryParameters.PerPage = pageSize;
+                }, cancellationToken);
+
+            if (tags is null || tags.Count == 0)
+                yield break;
+
+            foreach (var tag in tags)
+            {
+                yield return new(
+                    tag.Commit?.Id,
+                    tag.Commit?.CommittedDate?.UtcDateTime,
+                    tag.Name
+                );
+            }
+
+            if (tags.Count < pageSize)
+                yield break;
+        }
+    }
+
+    public Uri GetCommitArchiveUrl(long projectId, string commit) =>
+        client.Api.V4.Projects[projectId.ToString()].Repository.Archive.ToGetRequestInformation(config => config.QueryParameters.Sha = commit).URI;
 
     public async Task<YamlStream?> GetYamlAsync(
-        ProjectId projectId,
+        long projectId,
         string path,
         string branch = "HEAD",
         CancellationToken cancellationToken = default)
     {
-        var files = client.GetRepository(projectId).Files;
-
-        if (await files.FileExistsAsync(path, branch, cancellationToken))
-        {
-            var yamlStream = new YamlStream();
-            Task ParseYaml(Stream stream)
+        var fileStream = await client.Api.V4
+            .Projects[projectId.ToString()]
+            .Repository
+            .Files[path]
+            .Raw
+            .GetAsync(config =>
             {
-                yamlStream.Load(new StreamReader(stream));
-                return Task.CompletedTask;
-            }
+                config.QueryParameters.Ref = branch;
+                config.QueryParameters.Lfs = true;
+            }, cancellationToken);
 
-            await files.GetRawAsync(
-                    path,
-                    ParseYaml,
-                    new() { Ref = branch },
-                    cancellationToken);
-
-            return yamlStream;
+        if (fileStream is null)
+        {
+            return null;
         }
 
-        return null;
+        var yamlStream = new YamlStream();
+        yamlStream.Load(new StreamReader(fileStream));
+
+        return yamlStream;
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Downloaded metadata file {MetadataPath} for project {ProjectId}")]
-    private static partial void LogMetadataDownloaded(ILogger logger, string metadataPath, ProjectId projectId);
+    private static partial void LogMetadataDownloaded(ILogger logger, string metadataPath, long projectId);
 }

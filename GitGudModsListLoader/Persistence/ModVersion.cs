@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 namespace GitGudModsListLoader.Persistence;
 
@@ -7,6 +8,7 @@ public class ModVersion
 {
     public int Id { get; set; }
 
+    [MaxLength(200)]
     public required string Version { get; set; }
 
     public required DateTime CreatedAt { get; set; }

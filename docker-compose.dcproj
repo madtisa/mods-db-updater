@@ -11,5 +11,6 @@
     </None>
     <None Include="docker-compose.yml" />
     <None Include=".dockerignore" />
+    <None Include="mods_db_backup.dump" />
   </ItemGroup>
 </Project>

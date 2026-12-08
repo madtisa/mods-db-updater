@@ -13,7 +13,7 @@ namespace GitGudModsListLoader.Persistence
     {
         public int Id { get; set; }
 
-        public required int ExternalId { get; set; }
+        public required long ExternalId { get; set; }
 
         public Role Role { get; set; }
     }

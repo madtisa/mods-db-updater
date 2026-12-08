@@ -1,23 +1,22 @@
-﻿using NGitLab;
-using NGitLab.Models;
+﻿using GitGudModsListLoader.Models;
 using YamlDotNet.RepresentationModel;
 
 namespace GitGudModsListLoader.Services;
 
 public interface IModsListClient
 {
-    Task<Project> GetProjectInfoAsync(ProjectId projectId, CancellationToken cancellationToken);
+    Task<ModProject> GetProjectInfoAsync(long projectId, CancellationToken cancellationToken);
     
-    IAsyncEnumerable<ReleaseInfo> GetProjectReleasesAsync(ProjectId projectId);
+    IAsyncEnumerable<ModRelease> GetProjectReleasesAsync(long projectId, CancellationToken cancellationToken = default);
     
-    IAsyncEnumerable<Tag> GetProjectTagsAsync(ProjectId projectId);
+    IAsyncEnumerable<ModTag> GetProjectTagsAsync(long projectId, CancellationToken cancellationToken = default);
     
-    Task<Dictionary<string, Dictionary<string, string>>> GetModMetadataAsync(ProjectId projectId, string path, CancellationToken cancellationToken);
+    Task<Dictionary<string, Dictionary<string, string>>> GetModMetadataAsync(long projectId, string path, CancellationToken cancellationToken);
     
-    Uri GetCommitArchiveUrl(ProjectId projectId, Sha1 commit);
+    Uri GetCommitArchiveUrl(long projectId, string commit);
     
     Task<YamlStream?> GetYamlAsync(
-        ProjectId projectId,
+        long projectId,
         string path,
         string branch = "HEAD",
         CancellationToken cancellationToken = default);

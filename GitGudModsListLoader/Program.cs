@@ -4,20 +4,17 @@ using GitGudModsListLoader.Persistence;
 using GitGudModsListLoader.Services;
 using GitGudModsListLoader.Services.VersionResolver;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Http.Diagnostics;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
-using NGitLab;
 using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using System.Reflection;
 using System.Security.Claims;
-
-
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,51 +57,39 @@ GitLabOptions gitLabOptions = gitGudConfiguration.Get<GitLabOptions>()
     ?? throw new ApplicationException("Unable to get gitlab settings");
 
 builder.Services
+    .AddRedaction()
+    .AddExtendedHttpClientLogging(options =>
+    {
+        options.RequestPathParameterRedactionMode = HttpRouteParameterRedactionMode.None;
+    });
+
+builder.Services.AddHttpClient("GitLab", (provider, client) =>
+{
+    var options = provider
+        .GetRequiredService<IOptions<GitLabOptions>>()
+        .Value;
+
+    client.Timeout = options.Timeout;
+})
+.AddExtendedHttpClientLogging(options =>
+{
+    options.LogBody = true;
+    options.BodySizeLimit = 4096;
+
+    options.RequestBodyContentTypes.Add("application/json");
+    options.ResponseBodyContentTypes.Add("application/json");
+
+    options.RequestPathParameterRedactionMode = HttpRouteParameterRedactionMode.None;
+});
+
+builder.Services
     .AddOptions<GitLabOptions>()
     .Bind(gitGudConfiguration)
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
 builder.Services
-    .AddAuthentication(options =>
-    {
-        options.DefaultScheme = "Combined";
-        options.DefaultChallengeScheme = "Combined";
-    })
-    .AddPolicyScheme("Combined", null, options =>
-    {
-        options.ForwardDefaultSelector = context =>
-        {
-            return context.Request.Headers.ContainsKey(GitLabAuthenticationHandler.AuthenticationHeader)
-                ? "GitLab"
-                : "Jwt";
-        };
-    })
-    .AddJwtBearer("Jwt", (options) =>
-    {
-        options.Authority = gitLabOptions.Host;
-        options.Audience = gitLabOptions.Audience;
-        options.RequireHttpsMetadata = true;
-
-        options.Events = new JwtBearerEvents()
-        {
-            OnTokenValidated = (context) =>
-            {
-                string? projectId = context.Principal?.FindFirstValue("project_id");
-                if (string.IsNullOrEmpty(projectId))
-                {
-                    context.Fail("Project id claim is missing");
-                }
-
-                if (context.Principal?.FindFirstValue("ref_protected") != "true")
-                {
-                    context.Fail($"Ref {context.Principal?.FindFirstValue("ref")} is not protected");
-                }
-
-                return Task.CompletedTask;
-            }
-        };
-    })
+    .AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, GitLabAuthenticationHandler>("GitLab", null);
 
 builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
@@ -114,7 +99,6 @@ builder.Services
     .AddAuthorizationBuilder()
     .AddPolicy("ProjectReloadAccess", policy =>
     {
-        policy.AddAuthenticationSchemes("Jwt");
         policy.AddAuthenticationSchemes("GitLab");
 
         policy.RequireAuthenticatedUser();
@@ -130,7 +114,7 @@ builder.Services.AddSwaggerGen(options =>
 
     options.AddSecurityDefinition("GitLab", new OpenApiSecurityScheme
     {
-        Name = GitLabAuthenticationHandler.AuthenticationHeader,
+        Name = GitLabClientFactory.AuthenticationHeader,
         Type = SecuritySchemeType.ApiKey,
         In = ParameterLocation.Header,
         Scheme = "GitLab",
@@ -152,18 +136,9 @@ builder.Services.AddDbContext<ModsDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Mods"));
 });
 
-builder.Services.AddScoped<IGitLabClient>(provider =>
-{
-    var options = provider.GetRequiredService<IOptions<GitLabOptions>>().Value;
-    var client = new GitLabClient(
-            options.Host,
-            options.ApiToken,
-            new RequestOptions(options.RetryCount, options.RetryInterval)
-            {
-                HttpClientTimeout = options.Timeout,
-            });
-    return client;
-});
+builder.Services.AddScoped<GitLabClientFactory>();
+builder.Services.AddScoped(provider => provider.GetRequiredService<GitLabClientFactory>().Create());
+
 builder.Services.AddScoped<IModsListClient, ModsListClient>();
 
 builder.Services.AddScoped<IVersionResolver, ModPackageVersionResolver>();

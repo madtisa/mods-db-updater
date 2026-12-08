@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 namespace GitGudModsListLoader.Persistence;
 
@@ -9,7 +10,7 @@ public class Mod
 
     public required string Url { get; set; }
 
-    public long ProjectId { get; set; }
+    public required long ProjectId { get; set; }
 
     public required ICollection<ModTitle> Titles { get; set; }
 
@@ -19,8 +20,10 @@ public class Mod
 
     public string? PreviewUrl { get; set; }
 
+    [MaxLength(200)]
     public string? Author { get; set; }
 
+    [MaxLength(400)]
     public required string MetadataPath { get; set; }
 
     public required Dictionary<string, string> Metadata { get; set; }

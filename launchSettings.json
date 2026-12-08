@@ -4,6 +4,17 @@
       "commandName": "DockerCompose",
       "commandVersion": "1.0",
       "serviceActions": {
+        "gitgudmodslistloader": "StartDebugging",
+        "database": "StartWithoutDebugging",
+        "db-restore": "DoNotStart"
+      }
+    },
+    "Docker Compose (with db restore)": {
+      "commandName": "DockerCompose",
+      "commandVersion": "1.0",
+      "serviceActions": {
+        "database": "StartWithoutDebugging",
+        "db-restore": "StartWithoutDebugging",
         "gitgudmodslistloader": "StartDebugging"
       }
     }
