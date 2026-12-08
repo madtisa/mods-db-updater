@@ -139,17 +139,26 @@ public partial class ModsListClient(
         string branch = "HEAD",
         CancellationToken cancellationToken = default)
     {
-        var fileStream = await client.Api.V4
-            .Projects[projectId.ToString()]
-            .Repository
-            .Files[path]
-            .Raw
-            .GetAsync(config =>
-            {
-                config.QueryParameters.Ref = branch;
-                config.QueryParameters.Lfs = true;
-            }, cancellationToken);
-
+        Stream fileStream;
+        try
+        {
+            fileStream = await client.Api.V4
+                .Projects[projectId.ToString()]
+                .Repository
+                .Files[path]
+                .Raw
+                .GetAsync(config =>
+                {
+                    config.QueryParameters.Ref = branch;
+                    config.QueryParameters.Lfs = true;
+                }, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogInformation(ex, "Yaml file not found in {ProjectId} by {Path}", projectId, path);
+            return null;
+        }
+        
         if (fileStream is null)
         {
             return null;
