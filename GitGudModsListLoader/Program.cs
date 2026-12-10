@@ -113,19 +113,17 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.IncludeXmlComments(Assembly.GetExecutingAssembly());
 
-    options.AddSecurityDefinition("GitLab", new OpenApiSecurityScheme
+    options.AddSecurityDefinition("GitLabToken", new OpenApiSecurityScheme
     {
         Name = GitLabClientFactory.AuthenticationHeader,
         Type = SecuritySchemeType.ApiKey,
         In = ParameterLocation.Header,
-        Scheme = "GitLab",
-        BearerFormat = "JWT",
-        Description = "Enter GitLab token",
+        Description = "GitLab token",
     });
 
     options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
-        [new OpenApiSecuritySchemeReference("GitLab", document)] = []
+        [new OpenApiSecuritySchemeReference("GitLabToken", document)] = []
     });
 });
 
@@ -165,6 +163,7 @@ else
     app.UseExceptionHandler();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseHttpsRedirection();

@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Options;
 using Microsoft.Kiota.Abstractions.Authentication;
 using Microsoft.Kiota.Http.HttpClientLibrary;
-using static Microsoft.Kiota.Abstractions.Authentication.ApiKeyAuthenticationProvider;
+using Microsoft.Net.Http.Headers;
 
 namespace GitGudModsListLoader.Services;
 
@@ -14,35 +14,40 @@ public sealed class GitLabClientFactory(
 {
     public const string AuthenticationHeader = "X-GitLab-Token";
 
+    public string? ExtractGitLabToken()
+    {
+        var headers = httpContextAccessor.HttpContext?.Request.Headers;
+
+        var apiToken = headers?[AuthenticationHeader].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(apiToken))
+        {
+            logger.LogInformation("Authentication type: Token");
+
+            return apiToken;
+        }
+
+        logger.LogInformation("Authentication type: Anonymous");
+        return null;
+    }
+
     public GitLabClient Create()
     {
-        var apiToken = httpContextAccessor.HttpContext?
-            .Request.Headers[AuthenticationHeader]
-            .FirstOrDefault();
-
-        var authenticationProvider = CreateAuthenticationProvider(apiToken);
-
         var httpClient = httpClientFactory.CreateClient("GitLab");
 
-        var adapter = new HttpClientRequestAdapter(
-            authenticationProvider,
-            httpClient: httpClient)
+        var apiToken = ExtractGitLabToken();
+
+        IAuthenticationProvider authenticationProvider = apiToken is null
+            ? new AnonymousAuthenticationProvider()
+            : new ApiKeyAuthenticationProvider(
+                $"Bearer {apiToken}",
+                HeaderNames.Authorization,
+                ApiKeyAuthenticationProvider.KeyLocation.Header);
+
+        var adapter = new HttpClientRequestAdapter(authenticationProvider, httpClient: httpClient)
         {
             BaseUrl = options.Value.Host,
         };
 
-        logger.LogInformation(
-            "Creating GitLab client ({AuthenticationType})",
-            string.IsNullOrWhiteSpace(apiToken) ? "Anonymous" : "Authenticated");
-
         return new GitLabClient(adapter);
     }
-
-    private static IAuthenticationProvider CreateAuthenticationProvider(string? apiToken) =>
-        string.IsNullOrWhiteSpace(apiToken)
-            ? new AnonymousAuthenticationProvider()
-            : new ApiKeyAuthenticationProvider(
-                apiToken,
-                "PRIVATE-TOKEN",
-                KeyLocation.Header);
 }
