@@ -14,7 +14,6 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using System.Reflection;
-using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -153,6 +152,9 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+var pathBase = builder.Configuration.GetValue<string>("PathBase");
+app.UsePathBase(pathBase);
 
 if (app.Environment.IsDevelopment())
 {
