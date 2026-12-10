@@ -49,7 +49,7 @@ public sealed class GitLabAuthenticationHandler(
             {
                 new(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new("gitlab_user_id", gitLabUser.Id?.ToString() ?? string.Empty),
-                new(ClaimTypes.Name, gitLabUser.Username ?? string.Empty),
+                new(ClaimTypes.Name, gitLabUser.Name ?? gitLabUser.Username ?? string.Empty),
                 new(ClaimTypes.Role, user.Role.ToString())
             };
 

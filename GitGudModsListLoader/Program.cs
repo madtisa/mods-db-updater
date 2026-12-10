@@ -14,7 +14,6 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using System.Reflection;
-using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -113,19 +112,17 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.IncludeXmlComments(Assembly.GetExecutingAssembly());
 
-    options.AddSecurityDefinition("GitLab", new OpenApiSecurityScheme
+    options.AddSecurityDefinition("GitLabToken", new OpenApiSecurityScheme
     {
         Name = GitLabClientFactory.AuthenticationHeader,
         Type = SecuritySchemeType.ApiKey,
         In = ParameterLocation.Header,
-        Scheme = "GitLab",
-        BearerFormat = "JWT",
-        Description = "Enter GitLab token",
+        Description = "GitLab token",
     });
 
     options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
-        [new OpenApiSecuritySchemeReference("GitLab", document)] = []
+        [new OpenApiSecuritySchemeReference("GitLabToken", document)] = []
     });
 });
 
@@ -156,6 +153,9 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
+var pathBase = builder.Configuration.GetValue<string>("PathBase");
+app.UsePathBase(pathBase);
+
 if (app.Environment.IsDevelopment())
 {
     app.UseDeveloperExceptionPage();
@@ -165,6 +165,7 @@ else
     app.UseExceptionHandler();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseHttpsRedirection();
