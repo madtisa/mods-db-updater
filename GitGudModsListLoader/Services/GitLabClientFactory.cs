@@ -14,22 +14,6 @@ public sealed class GitLabClientFactory(
 {
     public const string AuthenticationHeader = "X-GitLab-Token";
 
-    public string? ExtractGitLabToken()
-    {
-        var headers = httpContextAccessor.HttpContext?.Request.Headers;
-
-        var apiToken = headers?[AuthenticationHeader].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(apiToken))
-        {
-            logger.LogInformation("Authentication type: Token");
-
-            return apiToken;
-        }
-
-        logger.LogInformation("Authentication type: Anonymous");
-        return null;
-    }
-
     public GitLabClient Create()
     {
         var httpClient = httpClientFactory.CreateClient("GitLab");
@@ -49,5 +33,21 @@ public sealed class GitLabClientFactory(
         };
 
         return new GitLabClient(adapter);
+    }
+
+    private string? ExtractGitLabToken()
+    {
+        var headers = httpContextAccessor.HttpContext?.Request.Headers;
+
+        var apiToken = headers?[AuthenticationHeader].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(apiToken))
+        {
+            logger.LogInformation("Authentication type: Token");
+
+            return apiToken;
+        }
+
+        logger.LogInformation("Authentication type: Anonymous");
+        return null;
     }
 }
